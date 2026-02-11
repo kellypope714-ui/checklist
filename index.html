@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CheckList</title>
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Antic+Didone&amp;family=Flamenco:wght@300;400&amp;display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Flamenco', cursive;
+      background: linear-gradient(135deg, #ffeef8 0%, #ffe0f0 50%, #ffd4eb 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 600px;
+      background: white;
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 20px 60px rgba(219, 39, 119, 0.15);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .title {
+      font-size: 38px;
+      font-weight: 400;
+      font-family: 'Antic Didone', serif;
+      color: #db2777;
+      margin: 0 0 8px 0;
+      text-shadow: 2px 2px 4px rgba(219, 39, 119, 0.1);
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: #ec4899;
+      margin: 0;
+    }
+
+    .controls-section {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .style-selector {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .style-btn {
+      padding: 10px 16px;
+      background: #fdf2f8;
+      color: #db2777;
+      border: 2px solid #fbcfe8;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Flamenco', cursive;
+    }
+
+    .style-btn:hover {
+      background: #fce7f3;
+      border-color: #f472b6;
+      transform: translateY(-2px);
+    }
+
+    .style-btn.active {
+      background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+      color: white;
+      border-color: #db2777;
+    }
+
+    .bullet-options {
+      display: none;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .bullet-options.show {
+      display: flex;
+    }
+
+    .bullet-btn {
+      padding: 8px 14px;
+      background: white;
+      border: 2px solid #fbcfe8;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .bullet-btn:hover {
+      border-color: #f472b6;
+      transform: scale(1.1);
+    }
+
+    .bullet-btn.active {
+      border-color: #db2777;
+      background: #fdf2f8;
+    }
+
+    .input-section {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 14px 18px;
+      border: 2px solid #fbcfe8;
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: 'Flamenco', cursive;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .task-input:focus {
+      border-color: #f472b6;
+      box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.1);
+    }
+
+    .add-btn {
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: 'Flamenco', cursive;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(219, 39, 119, 0.3);
+    }
+
+    .add-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(219, 39, 119, 0.4);
+    }
+
+    .add-btn:active {
+      transform: translateY(0);
+    }
+
+    .add-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .tasks-list {
+      margin-bottom: 20px;
+      min-height: 100px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: #fdf2f8;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(219, 39, 119, 0.08);
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .task-item:hover {
+      box-shadow: 0 4px 16px rgba(219, 39, 119, 0.15);
+      transform: translateX(4px);
+    }
+
+    .task-item.completed {
+      background: #fce7f3;
+      animation: completePulse 0.5s ease;
+    }
+
+    @keyframes completePulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.02);
+      }
+    }
+
+    .task-marker {
+      flex-shrink: 0;
+      font-size: 20px;
+      min-width: 30px;
+      text-align: center;
+    }
+
+    .checkbox-wrapper {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .checkbox {
+      width: 24px;
+      height: 24px;
+      border: 2px solid #f472b6;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+    }
+
+    .checkbox:hover {
+      border-color: #ec4899;
+      box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.1);
+    }
+
+    .checkbox.checked {
+      background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+      border-color: #db2777;
+    }
+
+    .checkmark {
+      display: none;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      animation: checkPop 0.3s ease;
+    }
+
+    .checkbox.checked .checkmark {
+      display: block;
+    }
+
+    @keyframes checkPop {
+      0% {
+        transform: scale(0);
+      }
+      50% {
+        transform: scale(1.2);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 16px;
+      color: #831843;
+      transition: all 0.3s ease;
+      word-break: break-word;
+      font-family: 'Flamenco', cursive;
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: #db2777;
+      opacity: 0.6;
+    }
+
+    .delete-btn {
+      padding: 8px 12px;
+      background: #fce7f3;
+      color: #db2777;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Flamenco', cursive;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:hover {
+      background: #fbcfe8;
+      transform: scale(1.05);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .clear-btn, .download-btn {
+      flex: 1;
+      padding: 14px;
+      background: white;
+      color: #db2777;
+      border: 2px solid #fbcfe8;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: 'Flamenco', cursive;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .clear-btn:hover, .download-btn:hover {
+      background: #fdf2f8;
+      border-color: #f472b6;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(219, 39, 119, 0.15);
+    }
+
+    .clear-btn:active, .download-btn:active {
+      transform: translateY(0);
+    }
+
+    .clear-btn:disabled, .download-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #f472b6;
+      font-size: 16px;
+    }
+
+    .message-toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #db2777;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      z-index: 1000;
+      animation: slideDown 0.3s ease;
+      font-family: 'Flamenco', cursive;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <main class="container">
+   <header class="header">
+    <h1 class="title" id="listTitle">My Tasks</h1>
+    <p class="subtitle">Stay organized and productive ✨</p>
+   </header>
+   <section class="controls-section">
+    <div class="style-selector"><button class="style-btn active" data-style="checkbox" id="checkboxBtn">✓ Checkboxes</button> <button class="style-btn" data-style="bullet" id="bulletBtn">• Bullets</button> <button class="style-btn" data-style="roman" id="romanBtn">I. Roman</button>
+    </div>
+   </section>
+   <div class="bullet-options" id="bulletOptions"><button class="bullet-btn active" data-bullet="❤️">❤️</button> <button class="bullet-btn" data-bullet="⭐">⭐</button> <button class="bullet-btn" data-bullet="🌸">🌸</button> <button class="bullet-btn" data-bullet="✨">✨</button> <button class="bullet-btn" data-bullet="🎀">🎀</button> <button class="bullet-btn" data-bullet="💖">💖</button> <button class="bullet-btn" data-bullet="🦋">🦋</button> <button class="bullet-btn" data-bullet="🌺">🌺</button>
+   </div>
+   <div class="input-section"><label for="taskInput" style="position: absolute; left: -10000px;">New task input</label> <input type="text" class="task-input" id="taskInput" placeholder="Enter a new task... (emojis welcome! 😊)" aria-label="New task input"> <button class="add-btn" id="addBtn">Add Task</button>
+   </div>
+   <div class="tasks-list" id="tasksList"></div>
+   <div class="action-buttons"><button class="clear-btn" id="clearBtn">Clear All</button> <button class="download-btn" id="downloadBtn">Download PDF</button>
+   </div>
+  </main>
+  <script>
+    let tasks = [];
+    let listStyle = 'checkbox';
+    let selectedBullet = '❤️';
+    const STORAGE_KEY = 'taskListData';
+    const STYLE_KEY = 'taskListStyle';
+    const BULLET_KEY = 'taskListBullet';
+
+    // Load data from localStorage
+    function loadFromStorage() {
+      try {
+        const savedTasks = localStorage.getItem(STORAGE_KEY);
+        const savedStyle = localStorage.getItem(STYLE_KEY);
+        const savedBullet = localStorage.getItem(BULLET_KEY);
+        
+        if (savedTasks) {
+          tasks = JSON.parse(savedTasks);
+        }
+        
+        if (savedStyle) {
+          listStyle = savedStyle;
+          updateStyleButtons();
+        }
+        
+        if (savedBullet) {
+          selectedBullet = savedBullet;
+          updateBulletButtons();
+        }
+        
+        renderTasks();
+      } catch (error) {
+        console.error('Error loading from storage:', error);
+        tasks = [];
+      }
+    }
+
+    // Save data to localStorage
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        localStorage.setItem(STYLE_KEY, listStyle);
+        localStorage.setItem(BULLET_KEY, selectedBullet);
+      } catch (error) {
+        console.error('Error saving to storage:', error);
+        showMessage('Failed to save data');
+      }
+    }
+
+    function updateStyleButtons() {
+      document.querySelectorAll('.style-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.style === listStyle) {
+          btn.classList.add('active');
+        }
+      });
+      
+      if (listStyle === 'bullet') {
+        document.getElementById('bulletOptions').classList.add('show');
+      } else {
+        document.getElementById('bulletOptions').classList.remove('show');
+      }
+    }
+
+    function updateBulletButtons() {
+      document.querySelectorAll('.bullet-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.bullet === selectedBullet) {
+          btn.classList.add('active');
+        }
+      });
+    }
+
+    function renderTasks() {
+      const tasksList = document.getElementById('tasksList');
+      
+      if (tasks.length === 0) {
+        tasksList.innerHTML = '<div class="empty-state">No tasks yet. Add one to get started! 🎯</div>';
+        return;
+      }
+
+      const sortedTasks = [...tasks].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+      tasksList.innerHTML = '';
+
+      sortedTasks.forEach((task, index) => {
+        const taskItem = createTaskElement(task, index);
+        tasksList.appendChild(taskItem);
+      });
+    }
+
+    function createTaskElement(task, index) {
+      const taskItem = document.createElement('div');
+      taskItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+      taskItem.dataset.taskId = task.id;
+
+      let markerHtml = '';
+      
+      if (listStyle === 'checkbox') {
+        markerHtml = `
+          <div class="checkbox-wrapper">
+            <div class="checkbox ${task.completed ? 'checked' : ''}" data-task-id="${task.id}">
+              <span class="checkmark">✓</span>
+            </div>
+          </div>
+        `;
+      } else if (listStyle === 'bullet') {
+        markerHtml = `<div class="task-marker">${selectedBullet}</div>`;
+      } else if (listStyle === 'roman') {
+        markerHtml = `<div class="task-marker">${toRoman(index + 1)}.</div>`;
+      }
+
+      taskItem.innerHTML = `
+        ${markerHtml}
+        <span class="task-text">${escapeHtml(task.text)}</span>
+        <button class="delete-btn" data-task-id="${task.id}">Delete</button>
+      `;
+
+      if (listStyle === 'checkbox') {
+        taskItem.querySelector('.checkbox').addEventListener('click', handleToggleTask);
+      }
+      taskItem.querySelector('.delete-btn').addEventListener('click', handleDeleteTask);
+
+      return taskItem;
+    }
+
+    function toRoman(num) {
+      const romanNumerals = [
+        ['M', 1000], ['CM', 900], ['D', 500], ['CD', 400],
+        ['C', 100], ['XC', 90], ['L', 50], ['XL', 40],
+        ['X', 10], ['IX', 9], ['V', 5], ['IV', 4], ['I', 1]
+      ];
+      
+      let result = '';
+      for (const [roman, value] of romanNumerals) {
+        while (num >= value) {
+          result += roman;
+          num -= value;
+        }
+      }
+      return result;
+    }
+
+    function handleAddTask(e) {
+      e.preventDefault();
+      
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      
+      if (!text) {
+        showMessage("Please enter a task!");
+        return;
+      }
+
+      if (tasks.length >= 999) {
+        showMessage("Maximum limit of 999 tasks reached. Please delete some tasks first.");
+        return;
+      }
+
+      const newTask = {
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        text: text,
+        completed: false,
+        createdAt: new Date().toISOString()
+      };
+
+      tasks.push(newTask);
+      saveToStorage();
+      renderTasks();
+      input.value = '';
+      showMessage("Task added! ✨");
+    }
+
+    function handleToggleTask(e) {
+      const taskId = e.currentTarget.dataset.taskId;
+      const task = tasks.find(t => t.id === taskId);
+      
+      if (!task) return;
+
+      task.completed = !task.completed;
+      saveToStorage();
+      renderTasks();
+    }
+
+    function handleDeleteTask(e) {
+      const taskId = e.currentTarget.dataset.taskId;
+      const taskIndex = tasks.findIndex(t => t.id === taskId);
+      
+      if (taskIndex === -1) return;
+
+      tasks.splice(taskIndex, 1);
+      saveToStorage();
+      renderTasks();
+      showMessage("Task deleted!");
+    }
+
+    function handleClearAll(e) {
+      e.preventDefault();
+      
+      if (tasks.length === 0) {
+        showMessage("No tasks to clear!");
+        return;
+      }
+
+      tasks = [];
+      saveToStorage();
+      renderTasks();
+      showMessage("All tasks cleared!");
+    }
+
+    function handleDownloadPDF() {
+      if (tasks.length === 0) {
+        showMessage("No tasks to download!");
+        return;
+      }
+
+      if (typeof window.jspdf === 'undefined') {
+        showMessage("PDF library not loaded. Please refresh the page.");
+        return;
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        const title = document.getElementById('listTitle').textContent;
+        
+        // Title
+        doc.setFontSize(24);
+        doc.setTextColor(219, 39, 119);
+        doc.text(title, 105, 20, { align: 'center' });
+        
+        // Date
+        doc.setFontSize(10);
+        doc.setTextColor(150, 150, 150);
+        const dateStr = new Date().toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric' 
+        });
+        doc.text(dateStr, 105, 28, { align: 'center' });
+        
+        // Tasks
+        let yPosition = 45;
+        const sortedTasks = [...tasks].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        
+        sortedTasks.forEach((task, index) => {
+          if (yPosition > 270) {
+            doc.addPage();
+            yPosition = 20;
+          }
+          
+          let marker = '';
+          if (listStyle === 'checkbox') {
+            marker = task.completed ? '[✓] ' : '[ ] ';
+          } else if (listStyle === 'bullet') {
+            marker = selectedBullet + ' ';
+          } else if (listStyle === 'roman') {
+            marker = toRoman(index + 1) + '. ';
+          }
+          
+          doc.setFontSize(12);
+          if (task.completed) {
+            doc.setTextColor(150, 150, 150);
+          } else {
+            doc.setTextColor(131, 24, 67);
+          }
+          
+          const text = marker + task.text;
+          const lines = doc.splitTextToSize(text, 170);
+          
+          lines.forEach(line => {
+            if (yPosition > 270) {
+              doc.addPage();
+              yPosition = 20;
+            }
+            doc.text(line, 20, yPosition);
+            yPosition += 7;
+          });
+          
+          yPosition += 3;
+        });
+        
+        const filename = `${title.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+        doc.save(filename);
+        showMessage("PDF downloaded! 📄");
+      } catch (error) {
+        console.error('PDF generation error:', error);
+        showMessage("Failed to generate PDF. Please try again.");
+      }
+    }
+
+    function handleStyleChange(e) {
+      const style = e.currentTarget.dataset.style;
+      listStyle = style;
+      
+      updateStyleButtons();
+      saveToStorage();
+      renderTasks();
+    }
+
+    function handleBulletChange(e) {
+      selectedBullet = e.currentTarget.dataset.bullet;
+      
+      updateBulletButtons();
+      saveToStorage();
+      renderTasks();
+    }
+
+    function showMessage(message) {
+      const toast = document.createElement('div');
+      toast.className = 'message-toast';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Event listeners
+    document.getElementById('addBtn').addEventListener('click', handleAddTask);
+    document.getElementById('taskInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleAddTask(e);
+    });
+    document.getElementById('clearBtn').addEventListener('click', handleClearAll);
+    document.getElementById('downloadBtn').addEventListener('click', handleDownloadPDF);
+
+    document.querySelectorAll('.style-btn').forEach(btn => {
+      btn.addEventListener('click', handleStyleChange);
+    });
+
+    document.querySelectorAll('.bullet-btn').forEach(btn => {
+      btn.addEventListener('click', handleBulletChange);
+    });
+
+    // Initialize app
+    loadFromStorage();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99aa9c4e217d764a',t:'MTc2MjQ5NTIyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
